@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ponto | Pipeline Intelligence</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css" id="theme">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       TOKENS
+       ============================================================ */
+    :root {
+      --a: #0066FF;
+      --a-rgb: 0,102,255;
+      --a-10: rgba(0,102,255,0.1);
+      --a-05: rgba(0,102,255,0.05);
+      --bk: #0A0A0A;
+      --w: #FFFFFF;
+      --cream: #F8F6F2;
+      --warm: #F1EDE7;
+      --beige: #DCCFC2;
+      --pink: #DCC8C2;
+      --t1: #1A1A1A;
+      --t2: #444;
+      --t3: #777;
+      --t4: #AAA;
+      --border: rgba(0,0,0,0.06);
+      --border-d: rgba(255,255,255,0.08);
+      --ok: #3B7A33;
+      --pv: clamp(48px,7vh,80px);
+      --ph: clamp(56px,7vw,112px);
+      --r: 12px;
+      --ease: cubic-bezier(0.23,1,0.32,1);
+    }
+
+    /* ============================================================
+       BASE
+       ============================================================ */
+    html,body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; }
+    .reveal-viewport { background: var(--cream); }
+    .reveal {
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      color: var(--t2);
+      font-size: clamp(16px,1.8vw,30px);
+    }
+    .reveal .slides { width:100%!important; height:100%!important; }
+    .reveal .slides section {
+      width:100vw!important; height:100vh!important; max-width:100vw; max-height:100vh;
+      overflow:hidden; text-align:left;
+      padding: var(--pv) var(--ph);
+      box-sizing:border-box; display:flex!important; flex-direction:column; justify-content:flex-start;
+      background: var(--cream);
+    }
+    .reveal .slides section.c { text-align:center; align-items:center; justify-content:center; }
+    .reveal .slides section.vc { justify-content:center; }
+
+    /* Grain overlay */
+    .reveal .slides section::before {
+      content:''; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat:repeat; background-size:200px 200px;
+    }
+    .reveal .slides section > * { position:relative; z-index:1; }
+
+    /* ============================================================
+       TYPOGRAPHY
+       ============================================================ */
+    .reveal h1,.reveal h2,.reveal h3 {
+      font-family:'Playfair Display',Georgia,serif; font-weight:700;
+      text-transform:none; letter-spacing:-0.02em; color:var(--t1); line-height:1.12; text-shadow:none;
+    }
+    .reveal h1 { font-size:clamp(1.6em,3.2vw,2.8em); margin-bottom:0.25em; }
+    .reveal h2 { font-size:clamp(1.2em,2.2vw,1.9em); margin-bottom:0.35em; }
+    .reveal p { line-height:1.65; margin-bottom:0.5em; font-size:clamp(0.78em,1.15vw,1em); }
+    .lb {
+      font-family:'JetBrains Mono',monospace; font-size:0.56em; font-weight:500;
+      text-transform:uppercase; letter-spacing:0.14em; color:var(--a); margin-bottom:0.25em; opacity:0.7;
+    }
+    .mu { color:var(--t3); } .fa { color:var(--t4); } .ac { color:var(--a); }
+    .sm { font-size:0.78em; } .xs { font-size:0.62em; }
+    .mt1 { margin-top:0.5em; } .mt2 { margin-top:1em; } .mb0 { margin-bottom:0; }
+    .reveal .slides .src {
+      font-family:'JetBrains Mono',monospace; font-size:0.38em;
+      color:var(--t4); text-align:right; margin-top:auto; padding-top:0.3em; flex-shrink:0; line-height:1.4;
+    }
+
+    /* ============================================================
+       DARK SLIDE
+       ============================================================ */
+    section.dk {
+      background: var(--bk)!important;
+      color: #BBB;
+    }
+    section.dk::after {
+      content:''; position:absolute; top:-20%; left:50%; transform:translateX(-50%);
+      width:80vw; height:60vh; pointer-events:none; z-index:0;
+      background:radial-gradient(ellipse at center, rgba(var(--a-rgb),0.08) 0%, rgba(var(--a-rgb),0.02) 40%, transparent 70%);
+    }
+    .dk h1,.dk h2,.dk h3 { color:var(--w); }
+    .dk .lb { color:#8888FF; }
+    .dk .mu { color:#888; } .dk .fa { color:#666; }
+
+    /* Blueprint */
+    section.bp {
+      background:
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px),
+        var(--bk)!important;
+      background-size:40px 40px; color:#BBB;
+    }
+    section.bp::after {
+      content:''; position:absolute; top:-10%; left:50%; transform:translateX(-50%);
+      width:70vw; height:50vh; pointer-events:none; z-index:0;
+      background:radial-gradient(ellipse at center, rgba(var(--a-rgb),0.06) 0%, transparent 60%);
+    }
+    .bp h1,.bp h2 { color:var(--w); } .bp .lb { color:#8888FF; }
+
+    /* ============================================================
+       GLASS CARD
+       ============================================================ */
+    .gc {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.03);
+      padding: clamp(0.5em,1vh,0.85em) clamp(0.6em,1.2vw,1.1em);
+    }
+    .gc-left {
+      border-left: 2px solid; border-image: linear-gradient(180deg, var(--beige), var(--a)) 1;
+      border-radius: 0 var(--r) var(--r) 0;
+    }
+    .gc-blue {
+      border-left: 2px solid var(--a);
+      border-radius: 0 var(--r) var(--r) 0;
+    }
+
+    /* Dark glass card */
+    .gc-d {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-d);
+      border-radius: var(--r);
+    }
+
+    .gc-t { font-size:0.88em; font-weight:600; color:var(--t1); margin-bottom:0.2em; line-height:1.3; }
+    .gc-b { font-size:0.78em; line-height:1.65; color:var(--t2); font-weight:400; }
+
+    /* ============================================================
+       STAT BOX
+       ============================================================ */
+    .sg { display:grid; gap:clamp(0.6em,1.2vw,1.2em); margin-top:0.8em; }
+    .sg2 { grid-template-columns:1fr 1fr; }
+    .sb {
+      background: rgba(255,255,255,0.7); backdrop-filter:blur(8px);
+      border:1px solid var(--border); border-radius:var(--r);
+      padding:clamp(0.6em,1.4vh,1em) clamp(0.6em,1.1vw,1em); text-align:center;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.03);
+    }
+    .sbv {
+      font-family:'Playfair Display',serif; font-size:clamp(1.5em,2.8vw,2.4em);
+      font-weight:700; color:var(--t1); line-height:1.1;
+    }
+    .sbl { font-size:0.75em; color:var(--t3); margin-top:0.25em; font-weight:400; }
+
+    /* ============================================================
+       PROFILE PANEL
+       ============================================================ */
+    .pf {
+      background:var(--bk); border-radius:var(--r);
+      padding:clamp(1.2em,2.2vw,2em);
+      display:flex; flex-direction:column; gap:clamp(0.5em,0.9vh,0.8em);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    }
+    .pfh { display:flex; align-items:center; justify-content:space-between; margin-bottom:0.3em; }
+    .pfl { font-family:'JetBrains Mono',monospace; font-size:0.52em; font-weight:500; text-transform:uppercase; letter-spacing:0.1em; color:#8888FF; }
+    .pflogo { font-family:'Playfair Display',serif; font-size:clamp(0.9em,1.4vw,1.15em); font-weight:700; color:var(--w); }
+    .pr { display:flex; justify-content:space-between; align-items:baseline; padding:clamp(0.3em,0.5vh,0.42em) 0; border-bottom:1px solid rgba(255,255,255,0.08); }
+    .pr:last-child { border-bottom:none; }
+    .prk { font-size:clamp(0.55em,0.85vw,0.74em); color:#999; font-weight:400; }
+    .prv { font-family:'Playfair Display',serif; font-size:clamp(0.65em,1vw,0.88em); font-weight:700; color:var(--w); }
+
+    /* ============================================================
+       EXEC SUMMARY
+       ============================================================ */
+    .exs { display:grid; grid-template-columns:5fr 7fr; gap:clamp(2em,4vw,4em); margin-top:0.8em; flex-grow:1; align-items:center; }
+    .exs-left { display:flex; flex-direction:column; gap:clamp(0.5em,1vh,0.8em); }
+    .exs-card {
+      background:rgba(255,255,255,0.7); backdrop-filter:blur(8px);
+      border:1px solid var(--border); border-left:2px solid; border-image:linear-gradient(180deg,var(--beige),var(--a)) 1;
+      border-radius:0 var(--r) var(--r) 0;
+      padding:clamp(0.55em,1vh,0.85em) clamp(0.6em,1.2vw,1.1em);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.03);
+    }
+    .exs-ct { font-family:'Playfair Display',serif; font-size:clamp(0.75em,1.1vw,0.95em); font-weight:700; color:var(--t1); margin-bottom:0.15em; }
+    .exs-cb { font-size:clamp(0.55em,0.85vw,0.74em); color:var(--t2); line-height:1.65; font-weight:400; }
+    .exs-right {
+      background:var(--bk); border-radius:var(--r);
+      padding:clamp(1.4em,2.8vw,2.4em);
+      display:flex; flex-direction:column; justify-content:center; gap:clamp(0.5em,1vh,0.8em);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      position:relative; overflow:hidden;
+    }
+    .exs-right::before {
+      content:''; position:absolute; top:-30%; right:-20%; width:60%; height:80%;
+      background:radial-gradient(ellipse, rgba(var(--a-rgb),0.1) 0%, transparent 70%);
+      pointer-events:none;
+    }
+    .exs-stat { display:flex; justify-content:space-between; align-items:baseline; padding:clamp(0.3em,0.55vh,0.45em) 0; border-bottom:1px solid rgba(255,255,255,0.05); position:relative; }
+    .exs-stat:last-child { border-bottom:none; }
+    .exs-sk { font-size:clamp(0.52em,0.8vw,0.68em); color:#888; font-weight:400; }
+    .exs-sv { font-family:'Playfair Display',serif; font-size:clamp(0.75em,1.15vw,1em); font-weight:700; color:var(--w); }
+    .exs-sv-hl { color:#8888FF; }
+
+    /* ============================================================
+       ECOSYSTEM
+       ============================================================ */
+    .eco { display:flex; flex-direction:column; gap:clamp(0.4em,0.7vh,0.55em); margin-top:0.8em; flex-grow:1; justify-content:center; }
+    .eco-row {
+      display:grid; grid-template-columns:clamp(130px,17vw,210px) 1fr;
+      gap:clamp(0.8em,1.5vw,1.5em); align-items:center;
+      padding:clamp(0.35em,0.6vh,0.5em) 0;
+      border-bottom:1px solid var(--border);
+    }
+    .eco-row:last-child { border-bottom:none; }
+    .eco-ch { font-size:clamp(0.62em,0.92vw,0.8em); font-weight:600; color:var(--t1); }
+    .eco-det { font-size:clamp(0.52em,0.8vw,0.7em); color:var(--t3); line-height:1.65; font-weight:400; }
+    .eco-gap {
+      background:var(--a-05); border:1px dashed var(--a-10);
+      border-radius:var(--r); padding:clamp(0.6em,1vh,0.85em) clamp(0.7em,1.2vw,1.1em); margin-top:0.6em;
+    }
+    .eco-gap p { font-size:clamp(0.58em,0.9vw,0.78em); color:var(--a); font-weight:400; margin:0; line-height:1.6; }
+
+    /* ============================================================
+       THESIS
+       ============================================================ */
+    .thesis-text { max-width:75%; margin:0 auto; text-align:center; }
+    .thesis-text h1 { margin-bottom:0.15em; }
+    .thesis-grad {
+      background:linear-gradient(135deg, var(--a) 30%, var(--beige) 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      background-clip:text;
+    }
+    .thesis-line { width:60px; height:1px; background:rgba(255,255,255,0.12); margin:1.2em auto; }
+
+    /* ============================================================
+       FLYWHEEL
+       ============================================================ */
+    .fww { display:flex; align-items:center; gap:clamp(2.5em,5vw,5em); margin-top:0.8em; flex-grow:1; }
+    .fws { flex:0 0 auto; width:clamp(260px,32vw,440px); height:clamp(260px,32vw,440px); }
+    .fws svg { width:100%; height:100%; }
+    .fwl { flex:1; display:flex; flex-direction:column; gap:clamp(0.7em,1.3vh,1.1em); }
+    .fwi { display:flex; gap:clamp(0.5em,1vw,0.8em); align-items:flex-start; }
+    .fwn {
+      width:clamp(26px,2.4vw,32px); height:clamp(26px,2.4vw,32px);
+      background:var(--t1); color:var(--w); border-radius:8px;
+      display:flex; align-items:center; justify-content:center;
+      font-family:'JetBrains Mono',monospace; font-size:clamp(0.42em,0.6vw,0.52em);
+      font-weight:500; flex-shrink:0; margin-top:0.1em;
+    }
+    .fwit { font-family:'Playfair Display',serif; font-size:clamp(0.88em,1.25vw,1.1em); font-weight:700; color:var(--t1); line-height:1.2; }
+    .fwis { font-family:'JetBrains Mono',monospace; font-size:clamp(0.46em,0.7vw,0.6em); font-weight:500; text-transform:uppercase; letter-spacing:0.08em; color:var(--a); opacity:0.6; margin-top:0.1em; }
+    .fwid { font-size:clamp(0.58em,0.9vw,0.78em); color:var(--t2); line-height:1.65; margin-top:0.15em; font-weight:400; }
+
+    /* ============================================================
+       ALWAYS-ON
+       ============================================================ */
+    .aow { display:grid; grid-template-columns:1fr 1fr; gap:clamp(2em,4vw,4em); margin-top:0.8em; flex-grow:1; align-items:center; }
+    .ao-matrix {
+      display:grid; grid-template-columns:auto repeat(4,1fr); gap:0;
+      border:1px solid var(--border); border-radius:var(--r); overflow:hidden;
+      font-size:clamp(0.46em,0.72vw,0.62em);
+      background:rgba(255,255,255,0.5); backdrop-filter:blur(6px);
+    }
+    .ao-c {
+      padding:clamp(0.35em,0.6vh,0.5em) clamp(0.3em,0.5vw,0.5em);
+      border-right:1px solid var(--border); border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center; text-align:center; color:var(--t2); line-height:1.3;
+    }
+    .ao-c:nth-child(5n) { border-right:none; }
+    .ao-h { background:var(--warm); font-weight:600; color:var(--t1); font-size:0.95em; }
+    .ao-rh { background:var(--warm); font-weight:600; color:var(--t1); justify-content:flex-start; text-align:left; padding-left:clamp(0.5em,0.8vw,0.7em); }
+    .ao-dot { width:11px; height:11px; border-radius:50%; background:var(--a); animation:pulse 3s ease-in-out infinite; }
+    .ao-dot-p { width:11px; height:11px; border-radius:50%; border:2px solid var(--a); background:transparent; box-sizing:border-box; opacity:0.5; }
+    .ao-dot-g { width:11px; height:11px; border-radius:50%; background:#DDD; }
+    @keyframes pulse { 0%,100%{opacity:0.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.15)} }
+    .ao-right { display:flex; flex-direction:column; gap:clamp(0.5em,1vh,0.8em); }
+    .ao-card {
+      background:rgba(255,255,255,0.7); backdrop-filter:blur(8px);
+      border:1px solid var(--border); border-left:2px solid var(--a);
+      border-radius:0 var(--r) var(--r) 0;
+      padding:clamp(0.55em,1vh,0.85em) clamp(0.6em,1.1vw,1em);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.03);
+    }
+    .ao-ct { font-family:'Playfair Display',serif; font-size:clamp(0.75em,1.1vw,0.95em); font-weight:700; color:var(--t1); margin-bottom:0.15em; }
+    .ao-cb { font-size:clamp(0.55em,0.85vw,0.74em); color:var(--t2); line-height:1.65; font-weight:400; }
+    .ao-legend { display:flex; gap:1.5em; margin-top:0.6em; font-size:clamp(0.42em,0.62vw,0.52em); color:var(--t4); align-items:center; font-weight:400; }
+    .ao-legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; margin-right:0.3em; }
+
+    /* ============================================================
+       BLUEPRINT
+       ============================================================ */
+    .bpg {
+      display:grid; grid-template-columns:170px repeat(4,1fr); gap:0;
+      margin-top:0.8em; flex-grow:1;
+      border:1px solid rgba(255,255,255,0.08); border-radius:var(--r); overflow:hidden;
+    }
+    .bpc {
+      padding:clamp(0.5em,0.9vh,0.75em) clamp(0.45em,0.75vw,0.7em);
+      border-right:1px solid rgba(255,255,255,0.04); border-bottom:1px solid rgba(255,255,255,0.04);
+      font-size:clamp(0.5em,0.78vw,0.68em); color:#CCC; line-height:1.55; font-weight:400;
+      display:flex; flex-direction:column; justify-content:center;
+    }
+    .bpc:nth-child(5n) { border-right:none; }
+    .bph {
+      background:rgba(255,255,255,0.05);
+      font-family:'JetBrains Mono',monospace; font-weight:500;
+      font-size:clamp(0.42em,0.65vw,0.54em); text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.7); text-align:center;
+    }
+    .bpcr { background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; }
+    .bpcrl { font-family:'Playfair Display',serif; font-size:clamp(0.65em,1vw,0.85em); font-weight:700; color:var(--w); }
+    .bpm { background:rgba(255,255,255,0.025); font-weight:500; color:var(--w); font-size:clamp(0.52em,0.8vw,0.68em); }
+    .bpms { font-family:'JetBrains Mono',monospace; font-weight:400; font-size:0.78em; color:#777; margin-top:0.1em; }
+    .bpbadge { display:inline-block; font-family:'JetBrains Mono',monospace; font-size:0.68em; font-weight:500; padding:0.15em 0.55em; border-radius:999px; margin-top:0.2em; }
+    .bpbadge-pilot { background:rgba(var(--a-rgb),0.2); color:#8888FF; }
+    .bpbadge-p2 { background:rgba(255,255,255,0.06); color:#999; }
+    .bpbadge-p3 { background:rgba(255,255,255,0.03); color:#777; }
+    .bpd { background:transparent; } .bpd strong { color:var(--w); font-weight:500; }
+    .bpdt { display:inline-block; width:5px; height:5px; border-radius:50%; background:#6666FF; margin-right:0.35em; vertical-align:middle; opacity:0.7; }
+    .bpdg { background:var(--ok); opacity:0.8; }
+    .bpr { display:contents; } .bpr:last-child .bpc { border-bottom:none; }
+    .bp-targets { font-family:'JetBrains Mono',monospace; font-size:0.82em; color:#CCC; margin-top:0.15em; font-weight:400; }
+
+    /* ============================================================
+       FUNNEL
+       ============================================================ */
+    .fnw { display:flex; flex-direction:column; align-items:center; margin-top:0.8em; flex-grow:1; justify-content:flex-start; }
+    .fns { width:clamp(650px,85vw,1100px); max-width:100%; }
+    .fns svg { width:100%; height:auto; }
+
+    /* ============================================================
+       STACK
+       ============================================================ */
+    .stg {
+      display:grid; grid-template-columns:clamp(105px,14vw,175px) 1fr;
+      gap:clamp(0.35em,0.55vh,0.45em) clamp(1em,1.8vw,1.8em);
+      margin-top:0.8em; flex-grow:1; align-content:center;
+    }
+    .stl {
+      background:var(--t1); border-radius:var(--r);
+      padding:clamp(0.45em,0.85vh,0.65em) clamp(0.45em,0.75vw,0.65em); text-align:center;
+      display:flex; flex-direction:column; justify-content:center;
+    }
+    .stln { font-family:'Playfair Display',serif; font-size:clamp(0.65em,0.95vw,0.82em); font-weight:700; color:var(--w); }
+    .stlnum { font-family:'JetBrains Mono',monospace; font-size:clamp(0.38em,0.55vw,0.46em); color:#777; }
+    .stp {
+      background:rgba(255,255,255,0.7); backdrop-filter:blur(8px);
+      border:1px solid var(--border); border-left:2px solid var(--a);
+      border-radius:0 var(--r) var(--r) 0;
+      padding:clamp(0.45em,0.85vh,0.65em) clamp(0.55em,0.95vw,0.85em);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02), 0 4px 16px rgba(0,0,0,0.03);
+      position:relative;
+    }
+    .stpn { font-family:'Playfair Display',serif; font-size:clamp(0.68em,1vw,0.88em); font-weight:700; color:var(--t1); margin-bottom:0.1em; }
+    .stpd { font-size:clamp(0.52em,0.8vw,0.7em); color:var(--t2); line-height:1.65; font-weight:400; }
+    .stps { font-family:'JetBrains Mono',monospace; font-size:clamp(0.4em,0.6vw,0.5em); color:var(--t4); margin-top:0.2em; padding-top:0.2em; border-top:1px solid var(--border); }
+    .stps strong { color:var(--a); font-weight:500; }
+    .stp-badge {
+      position:absolute; top:clamp(0.3em,0.55vh,0.45em); right:clamp(0.4em,0.7vw,0.6em);
+      font-family:'JetBrains Mono',monospace; font-size:clamp(0.34em,0.5vw,0.42em); font-weight:500;
+      text-transform:uppercase; letter-spacing:0.08em; color:var(--a);
+      background:var(--a-05); padding:0.15em 0.55em; border-radius:999px;
+    }
+
+    /* ============================================================
+       TIMELINE
+       ============================================================ */
+    .tl { display:flex; flex-direction:column; gap:0; margin-top:0.8em; flex-grow:1; justify-content:center; }
+    .tli {
+      display:grid; grid-template-columns:clamp(95px,12vw,145px) 1fr;
+      gap:clamp(0.8em,1.5vw,1.5em);
+      padding:clamp(0.55em,1vh,0.85em) 0;
+      border-bottom:1px solid var(--border);
+    }
+    .tli:last-child { border-bottom:none; }
+    .tll { font-family:'JetBrains Mono',monospace; font-size:clamp(0.46em,0.7vw,0.58em); font-weight:500; color:var(--a); opacity:0.7; padding-top:0.15em; }
+    .tlm { font-size:clamp(0.42em,0.62vw,0.52em); color:var(--t4); margin-top:0.15em; font-weight:400; }
+    .tlc { font-family:'JetBrains Mono',monospace; font-size:clamp(0.36em,0.52vw,0.44em); color:var(--t4); margin-top:0.15em; font-style:italic; }
+    .tlt { font-family:'Playfair Display',serif; font-size:clamp(0.78em,1.15vw,0.98em); font-weight:700; color:var(--t1); margin-bottom:0.15em; line-height:1.2; }
+    .tlb { font-size:clamp(0.55em,0.85vw,0.74em); color:var(--t2); line-height:1.65; font-weight:400; }
+    .tlk { font-size:clamp(0.44em,0.65vw,0.54em); color:var(--t4); margin-top:0.2em; font-weight:400; }
+
+    /* ============================================================
+       CTA
+       ============================================================ */
+    .ctas { color:#AAA; margin-bottom:0.6em; font-size:0.82em; font-weight:300; }
+    .ctas a { color:#AAA; text-decoration:none; }
+    .cta-steps { display:flex; flex-direction:column; gap:0.45em; margin-top:1.2em; text-align:left; max-width:55%; }
+    .cta-step { display:flex; gap:0.6em; align-items:baseline; font-size:clamp(0.58em,0.88vw,0.76em); color:#AAA; font-weight:300; }
+    .cta-step-n { font-family:'JetBrains Mono',monospace; font-size:0.85em; color:var(--a); font-weight:500; flex-shrink:0; }
+    .ctal { margin-top:1.8em; display:flex; gap:1.5em; justify-content:center; font-size:clamp(0.52em,0.8vw,0.7em); }
+    .ctal a { color:#777; text-decoration:none; font-weight:400; }
+    .dlog { display:flex; align-items:center; gap:1em; margin-bottom:1.2em; }
+    .dlog .dv { width:1px; height:1.4em; background:rgba(255,255,255,0.12); }
+    .dlog .io { font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(0.9em,1.4vw,1.15em); color:var(--w); }
+
+    /* ============================================================
+       TITLE
+       ============================================================ */
+    .tt-io {
+      font-family:'Playfair Display',serif; font-weight:400; color:var(--w);
+      font-size:clamp(2.6em,5.5vw,4.5em); line-height:1.05; margin-bottom:0.1em;
+    }
+    .tt-io em { font-style:italic; font-weight:400; }
+    .tt-io strong { font-weight:700; }
+    .tt-sub { font-size:clamp(0.78em,1.2vw,1.05em); color:#AAA; margin-top:0.2em; line-height:1.5; font-weight:300; }
+    .tt-meta { font-family:'JetBrains Mono',monospace; font-size:clamp(0.42em,0.62vw,0.54em); color:#666; margin-top:2.5em; }
+    .tt-meta span { opacity:0.3; }
+
+    /* Watermark */
+    .reveal .slide-number { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--t4); background:transparent; bottom:20px; left:32px; right:auto; }
+    .reveal .progress { height:2px; color:var(--a); }
+    .reveal .controls { color:var(--a); }
+
+    /* Logo bar */
+    .logo-bar { display:flex; flex-wrap:wrap; gap:clamp(0.8em,1.5vw,1.5em); align-items:center; margin-top:0.6em; }
+    .logo-bar-label { font-family:'JetBrains Mono',monospace; font-size:clamp(0.36em,0.52vw,0.44em); font-weight:500; text-transform:uppercase; letter-spacing:0.1em; color:var(--t4); margin-right:0.3em; }
+    .logo-bar-name { font-family:'Inter',sans-serif; font-size:clamp(0.42em,0.65vw,0.56em); font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--t3); opacity:0.6; }
+    .logo-bar-sep { width:1px; height:0.8em; background:var(--border); }
+
+    /* Sortlist mark top-right (fixed, single instance outside slides) */
+    .sl-mark-fixed {
+      position:fixed; top:28px; right:36px; z-index:100; opacity:0.10; pointer-events:none;
+    }
+
+    /* Fragment animations */
+    .reveal .slides section .fragment { transition: all 0.6s var(--ease); }
+    .reveal .slides section .fragment:not(.visible) { opacity:0; transform:translateY(12px); }
+    .reveal .slides section .fragment.visible { opacity:1; transform:translateY(0); }
+  </style>
+</head>
+<body>
+<div class="sl-mark-fixed"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2000" height="26"><path fill="#1A1A1A" d="M2000 1001.6c-.5 925.8-72.7 997.9-998.5 998.4h-3.1C72.6 1999.5.5 1927.3 0 1001.5v-3.1C.5 72.6 72.7.5 998.5 0h3.1c925.8.5 998 72.7 998.5 998.4-.1 1.1-.1 2.1-.1 3.2z"/><path fill="#FFF" d="M544.1 1390l74.1-114.3c78.4 57.1 171.1 90 252.4 90 78.4 0 125.5-32.8 125.5-84.3 0-58.5-68.4-78.5-156.8-101.4-159.7-42.9-260.9-87.1-260.9-221.4 0-137.1 112.6-231.4 278-231.4 99.8 0 201 35.7 280.9 88.6l-67 117.1c-69.9-44.3-146.9-72.9-213.9-72.9-65.6 0-116.9 30-116.9 81.4 0 48.6 45.6 61.4 158.3 95.7 124 34.3 259.5 75.7 259.5 228.6 0 142.8-118.3 234.3-289.4 234.3-114.2 0-235.4-40-323.8-110z"/><path fill="#FFF" d="M1455.9 500h-171.2v1000h171.2V500z"/></svg></div>
+<div class="reveal"><div class="slides">
+
+<!-- ======== 0: TITLE ======== -->
+<section class="c dk" data-background-color="#0A0A0A">
+  <div class="dlog">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 283.5 72.3" height="18" style="opacity:0.7;"><path fill="#FFF" d="M280.1 60.4c-1.1 1.1-3 1.8-5 1.8-2.7 0-4.9-2.4-4.9-5.8V30.8h11.3V21h-11.3V7.3h-11.4v50.6c0 8.4 5.8 14.4 14.1 14.4 3.9 0 8-1.6 10.8-4l-3.6-7.9z"/><path fill="#FFF" d="M24 40.9c-7.7-2.3-10.8-3.2-10.8-6.5 0-3.5 3.5-5.5 8-5.5 4.6 0 9.8 1.9 14.5 4.9l4.6-8c-5.4-3.6-12.3-6-19.1-6-11.2.1-18.9 6.5-18.9 15.8 0 9.1 6.9 12.1 17.7 15 6 1.6 10.7 2.9 10.7 6.9 0 3.5-3.2 5.7-8.5 5.7-5.5 0-11.8-2.2-17.2-6.1l-5 7.8c6 4.8 14.3 7.5 22 7.5 11.6 0 19.7-6.2 19.7-15.9 0-10.4-9.2-13.2-17.7-15.6z"/><path fill="#FFF" d="M200.1 13.5c3.7 0 6.6-3.2 6.6-6.8 0-3.6-2.9-6.7-6.6-6.7-3.8 0-6.8 3.1-6.8 6.7s3 6.8 6.8 6.8z"/><path fill="#FFF" d="M206 21h-11.8v50.1H206V21z"/><path fill="#FFF" d="M183.8 3.4H172v67.8h11.8V3.4z"/><path fill="#FFF" d="M158.9 62.3c-2.7 0-4.9-2.4-4.9-5.8V30.8h11.3V21H154V7.3h-6.5c0 3.5-1.1 6.7-2.9 9.1-2 2.7-5 4.5-8.3 4.5h-1.6l-1.8 10h9.6V58c0 8.4 5.8 14.4 14.1 14.4 3.9 0 8-1.6 10.8-4l-3.4-8c-1.2 1.1-3.1 1.9-5.1 1.9z"/><path fill="#FFF" d="M114.4 31.6V21h-11.8v50.1h11.8V46.9c0-9.5 5.5-16 15.1-16l1.9-9.9c-10.8-.1-13.8 4.1-17 10.6z"/><path fill="#FFF" d="M70.8 19.9c-14.8 0-27 11.7-27 26.2s12.1 26.3 27 26.3c14.7 0 26.8-11.8 26.8-26.3S85.5 19.9 70.8 19.9zm0 42.4c-8.4 0-15.3-7.3-15.3-16.2 0-8.9 6.9-16.1 15.3-16.1 8.3 0 15.1 7.2 15.1 16.1 0 8.9-6.8 16.2-15.1 16.2z"/><path fill="#FFF" d="M236.2 40.9c-7.7-2.3-10.8-3.2-10.8-6.5 0-3.5 3.5-5.5 8-5.5 4.6 0 9.8 1.9 14.5 4.9l4.6-8c-5.4-3.6-12.3-6-19.1-6-11.2 0-18.9 6.4-18.9 15.7 0 9.1 6.9 12.1 17.7 15 6 1.6 10.7 2.9 10.7 6.9 0 3.5-3.2 5.7-8.5 5.7-5.5 0-11.8-2.2-17.2-6.1l-5 7.8c6 4.8 14.3 7.5 22 7.5 11.6 0 19.7-6.2 19.7-15.9 0-10.3-9.2-13.1-17.7-15.5z"/></svg>
+    <div class="dv"></div>
+    <img src="ponto-logo.svg" alt="Ponto" style="height:clamp(24px,3vw,36px);filter:brightness(0) invert(1);">
+  </div>
+  <p style="font-family:'Inter',sans-serif;font-size:clamp(0.72em,1.1vw,0.95em);color:#AAA;font-weight:300;margin-top:0.4em;line-height:1.5;">Pipeline intelligence pour Ponto</p>
+  <p class="tt-meta">Sortlist <span>//</span> Mars 2026 <span>//</span> Confidentiel <span>//</span> Donn&eacute;es publiques, analyse de march&eacute;, intelligence sectorielle</p>
+  <div style="margin-top:2em;opacity:0.4;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 283.5 72.3" height="16"><path fill="#FFF" d="M280.1 60.4c-1.1 1.1-3 1.8-5 1.8-2.7 0-4.9-2.4-4.9-5.8V30.8h11.3V21h-11.3V7.3h-11.4v50.6c0 8.4 5.8 14.4 14.1 14.4 3.9 0 8-1.6 10.8-4l-3.6-7.9z"/><path fill="#FFF" d="M24 40.9c-7.7-2.3-10.8-3.2-10.8-6.5 0-3.5 3.5-5.5 8-5.5 4.6 0 9.8 1.9 14.5 4.9l4.6-8c-5.4-3.6-12.3-6-19.1-6-11.2.1-18.9 6.5-18.9 15.8 0 9.1 6.9 12.1 17.7 15 6 1.6 10.7 2.9 10.7 6.9 0 3.5-3.2 5.7-8.5 5.7-5.5 0-11.8-2.2-17.2-6.1l-5 7.8c6 4.8 14.3 7.5 22 7.5 11.6 0 19.7-6.2 19.7-15.9 0-10.4-9.2-13.2-17.7-15.6z"/><path fill="#FFF" d="M200.1 13.5c3.7 0 6.6-3.2 6.6-6.8 0-3.6-2.9-6.7-6.6-6.7-3.8 0-6.8 3.1-6.8 6.7s3 6.8 6.8 6.8z"/><path fill="#FFF" d="M206 21h-11.8v50.1H206V21z"/><path fill="#FFF" d="M183.8 3.4H172v67.8h11.8V3.4z"/><path fill="#FFF" d="M158.9 62.3c-2.7 0-4.9-2.4-4.9-5.8V30.8h11.3V21H154V7.3h-6.5c0 3.5-1.1 6.7-2.9 9.1-2 2.7-5 4.5-8.3 4.5h-1.6l-1.8 10h9.6V58c0 8.4 5.8 14.4 14.1 14.4 3.9 0 8-1.6 10.8-4l-3.4-8c-1.2 1.1-3.1 1.9-5.1 1.9z"/><path fill="#FFF" d="M114.4 31.6V21h-11.8v50.1h11.8V46.9c0-9.5 5.5-16 15.1-16l1.9-9.9c-10.8-.1-13.8 4.1-17 10.6z"/><path fill="#FFF" d="M70.8 19.9c-14.8 0-27 11.7-27 26.2s12.1 26.3 27 26.3c14.7 0 26.8-11.8 26.8-26.3S85.5 19.9 70.8 19.9zm0 42.4c-8.4 0-15.3-7.3-15.3-16.2 0-8.9 6.9-16.1 15.3-16.1 8.3 0 15.1 7.2 15.1 16.1 0 8.9-6.8 16.2-15.1 16.2z"/><path fill="#FFF" d="M236.2 40.9c-7.7-2.3-10.8-3.2-10.8-6.5 0-3.5 3.5-5.5 8-5.5 4.6 0 9.8 1.9 14.5 4.9l4.6-8c-5.4-3.6-12.3-6-19.1-6-11.2 0-18.9 6.4-18.9 15.7 0 9.1 6.9 12.1 17.7 15 6 1.6 10.7 2.9 10.7 6.9 0 3.5-3.2 5.7-8.5 5.7-5.5 0-11.8-2.2-17.2-6.1l-5 7.8c6 4.8 14.3 7.5 22 7.5 11.6 0 19.7-6.2 19.7-15.9 0-10.3-9.2-13.1-17.7-15.5z"/></svg></div>
+</section>
+
+<!-- ======== 1: PONTO AT A GLANCE ======== -->
+<section>
+  <p class="lb">Part 1 <span style="opacity:0.3">//</span> analyse</p>
+  <h2>Ponto en bref</h2>
+  <div style="display:flex;gap:clamp(2em,4vw,4em);margin-top:0.8em;flex-grow:1;align-items:stretch;">
+    <div style="flex:1.1;display:flex;flex-direction:column;justify-content:center;">
+      <div class="sg sg2">
+        <div class="sb"><div class="sbv">350+</div><div class="sbl">Collaborateurs (Isabel Group)</div></div>
+        <div class="sb"><div class="sbv">2 000+</div><div class="sbl">Banques connect&eacute;es, 15 pays EU</div></div>
+        <div class="sb"><div class="sbv">450M+</div><div class="sbl">Transactions par an</div></div>
+        <div class="sb"><div class="sbv">181</div><div class="sbl">Int&eacute;grations logicielles actives</div></div>
+      </div>
+      <div class="logo-bar mt2">
+        <span class="logo-bar-label">Partenaires</span>
+        <span class="logo-bar-name">ODOO</span><span class="logo-bar-sep"></span>
+        <span class="logo-bar-name">TEAMLEADER</span><span class="logo-bar-sep"></span>
+        <span class="logo-bar-name">AGICAP</span><span class="logo-bar-sep"></span>
+        <span class="logo-bar-name">MONEYBIRD</span><span class="logo-bar-sep"></span>
+        <span class="logo-bar-name">EXACT</span><span class="logo-bar-sep"></span>
+        <span class="logo-bar-name">WEFACT</span><span class="logo-bar-sep"></span>
+        <span class="logo-bar-name">BILLIT</span>
+      </div>
+      <p class="fa xs mt1 mb0" style="font-weight:300;">200+ partenaires logiciels actifs en Benelux et Europe.</p>
+    </div>
+    <div class="pf" style="flex:0.9;">
+      <div class="pfh"><span class="pfl">Profil</span><span class="pflogo">Ponto</span></div>
+      <div class="pr"><span class="prk">Groupe</span><span class="prv">Isabel Group</span></div>
+      <div class="pr"><span class="prk">March&eacute;s</span><span class="prv">BE, NL, FR + 12 pays EU</span></div>
+      <div class="pr"><span class="prk">Produit</span><span class="prv">Open Banking API</span></div>
+      <div class="pr"><span class="prk">Clients cibles</span><span class="prv">ERP, Comptabilit&eacute;, Facturation</span></div>
+      <div class="pr"><span class="prk">Mod&egrave;le</span><span class="prv">B2B2C (API partners)</span></div>
+      <div class="pr"><span class="prk">Licence</span><span class="prv">PSD2 (NBB Belgium)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 2: EXECUTIVE SUMMARY ======== -->
+<section>
+  <p class="lb">Synth&egrave;se</p>
+  <h2>181 partenaires. Des centaines d'ERP restent hors radar.</h2>
+  <div class="exs">
+    <div class="exs-left">
+      <div class="exs-card fragment"><div class="exs-ct">Le constat</div><div class="exs-cb">Ponto a 181 int&eacute;grations actives mais d&eacute;pend de l'inbound (partner program, documentation, &eacute;v&eacute;nements). Pas d'outbound syst&eacute;matique pour identifier les &eacute;diteurs ERP qui &eacute;valuent l'open banking. R&eacute;sultat : Tink, Plaid et Nordigen signent des partenariats que Ponto ne voit pas venir.</div></div>
+      <div class="exs-card fragment"><div class="exs-ct">La recommandation</div><div class="exs-cb">D&eacute;ployer un syst&egrave;me de pipeline intelligence en 4 couches : identifier les &eacute;diteurs qui visitent myponto.com, d&eacute;tecter les signaux d'achat sur LinkedIn, enrichir les contacts d&eacute;cisionnaires, et engager en multicanal (LinkedIn + Email) avec des messages contextuels.</div></div>
+      <div class="exs-card fragment"><div class="exs-ct">La demande</div><div class="exs-cb">Un pilote de 6 mois sur le Benelux + France, focus vertical ERP. Objectif : 15 &agrave; 40 meetings qualifi&eacute;s par mois avec des CTO et CPO d'&eacute;diteurs logiciels.</div></div>
+    </div>
+    <div class="exs-right">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.48em;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;color:#8888FF;margin-bottom:0.1em;">Projection &agrave; r&eacute;gime</div>
+      <div class="exs-stat"><span class="exs-sk">Entreprises identifi&eacute;es / mois</span><span class="exs-sv">200 - 800</span></div>
+      <div class="exs-stat"><span class="exs-sk">Signaux d&eacute;tect&eacute;s / mois</span><span class="exs-sv">50 - 200</span></div>
+      <div class="exs-stat"><span class="exs-sk">Contacts enrichis / mois</span><span class="exs-sv">150 - 500</span></div>
+      <div class="exs-stat"><span class="exs-sk">Meetings qualifi&eacute;s / mois</span><span class="exs-sv">15 - 40</span></div>
+      <div class="exs-stat"><span class="exs-sk">Pipeline annuel estim&eacute;</span><span class="exs-sv exs-sv-hl">EUR 500K - 2M</span></div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:clamp(0.3em,0.45vw,0.38em);color:#555;margin-top:0.2em;">Deal moyen EUR 25-50K/an, close rate 15-20% sur meetings qualifi&eacute;s</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 3: ECOSYSTEM ======== -->
+<section>
+  <p class="lb">Comment Ponto acquiert ses partenaires aujourd'hui</p>
+  <h2>Cinq canaux. Un angle mort.</h2>
+  <div class="eco">
+    <div class="eco-row"><div class="eco-ch">Partner program</div><div class="eco-det">Documentation, sandbox, SDKs. Les &eacute;diteurs viennent &agrave; Ponto quand ils cherchent une API bancaire. 181 int&eacute;grations actives.</div></div>
+    <div class="eco-row"><div class="eco-ch">Int&eacute;gration marketplace</div><div class="eco-det">Pr&eacute;sence sur les marketplaces partenaires (Teamleader marketplace, Odoo apps). Les &eacute;diteurs d&eacute;couvrent Ponto via leurs propres &eacute;cosyst&egrave;mes.</div></div>
+    <div class="eco-row"><div class="eco-ch">LinkedIn &amp; contenu</div><div class="eco-det">Showcase page Ponto, blog Isabel Group, webinaires co-brand&eacute;s (ex. Ponto x Teamleader). Visibilit&eacute; organique.</div></div>
+    <div class="eco-row"><div class="eco-ch">&Eacute;v&eacute;nements fintech</div><div class="eco-det">FinTech Belgium, conf&eacute;rences open banking. G&eacute;n&egrave;re du r&eacute;seau mais pas de pipeline pr&eacute;visible.</div></div>
+    <div class="eco-row"><div class="eco-ch">R&eacute;putation Isabel Group</div><div class="eco-det">30 ans d'infrastructure bancaire belge. La marque Isabel ouvre des portes, surtout en Belgique.</div></div>
+  </div>
+  <div class="eco-gap fragment">
+    <p><strong>L'angle mort :</strong> aucun outbound syst&eacute;matique vers les &eacute;diteurs ERP. Ponto ne sait pas qui visite myponto.com, qui &eacute;value Tink ou Plaid, ni quel CTO vient de rejoindre un &eacute;diteur de logiciel de gestion. Les mandats e-invoicing (BE janvier 2026, FR septembre 2026) cr&eacute;ent une fen&ecirc;tre de timing. Chaque mois sans outbound est un partenariat sign&eacute; ailleurs.</p>
+  </div>
+  <p class="src">Analyse bas&eacute;e sur myponto.com, integrations.myponto.com, LinkedIn, Isabel Group press releases</p>
+</section>
+
+<!-- ======== 4: THESIS ======== -->
+<section class="c dk" data-background-color="#0A0A0A">
+  <div class="thesis-text">
+    <p class="mu xs mb0" style="font-weight:300;">L'observation</p>
+    <div class="thesis-line"></div>
+    <h1 style="margin-top:0.4em;">Les meilleures plateformes open banking<br>ne comptent pas sur l'inbound.</h1>
+    <h1 class="thesis-grad">Elles ing&eacute;nient leur pipeline de partenaires.</h1>
+    <div class="thesis-line"></div>
+    <p class="mu sm" style="margin-top:0.6em;font-weight:300;">Tink (Visa) a 6 000 connexions bancaires et une &eacute;quipe de 50+ business developers. Plaid s'&eacute;tend en Europe avec un outbound massif. La couverture bancaire est une commodit&eacute;. Ce qui diff&eacute;rencie, c'est la capacit&eacute; &agrave; trouver et signer les bons partenaires, au bon moment.</p>
+  </div>
+</section>
+
+<!-- ======== 5: FLYWHEEL ======== -->
+<section>
+  <p class="lb">Part 2 <span style="opacity:0.3">//</span> le framework</p>
+  <h2>The Pipeline Engine</h2>
+  <div class="fww">
+    <div class="fws">
+      <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+        <!-- Outer ring -->
+        <circle cx="250" cy="250" r="210" fill="none" stroke="#0066FF" stroke-width="1.5" opacity="0.15"/>
+        <circle cx="250" cy="250" r="170" fill="none" stroke="#0066FF" stroke-width="0.5" opacity="0.08"/>
+        <!-- Arrows (clockwise) -->
+        <path d="M250 40 A210 210 0 0 1 460 250" fill="none" stroke="#0066FF" stroke-width="2.5" opacity="0.5" stroke-dasharray="6 4"/>
+        <path d="M460 250 A210 210 0 0 1 250 460" fill="none" stroke="#0066FF" stroke-width="2.5" opacity="0.5" stroke-dasharray="6 4"/>
+        <path d="M250 460 A210 210 0 0 1 40 250" fill="none" stroke="#0066FF" stroke-width="2.5" opacity="0.5" stroke-dasharray="6 4"/>
+        <path d="M40 250 A210 210 0 0 1 250 40" fill="none" stroke="#0066FF" stroke-width="2.5" opacity="0.5" stroke-dasharray="6 4"/>
+        <!-- Center -->
+        <circle cx="250" cy="250" r="62" fill="#0A0A0A" stroke="#0066FF" stroke-width="1" opacity="0.9"/>
+        <text x="250" y="244" text-anchor="middle" font-family="JetBrains Mono" font-size="11" font-weight="500" letter-spacing="0.15em" fill="#8888FF">PIPELINE</text>
+        <text x="250" y="262" text-anchor="middle" font-family="JetBrains Mono" font-size="11" font-weight="500" letter-spacing="0.15em" fill="#8888FF">ENGINE</text>
+        <!-- Nodes -->
+        <circle cx="250" cy="42" r="28" fill="#1A1A1A"/>
+        <text x="250" y="39" text-anchor="middle" font-family="JetBrains Mono" font-size="8" font-weight="500" fill="#8888FF" letter-spacing="0.08em">01</text>
+        <text x="250" y="51" text-anchor="middle" font-family="Playfair Display" font-size="11" font-weight="700" fill="white">Identify</text>
+        <circle cx="458" cy="250" r="28" fill="#1A1A1A"/>
+        <text x="458" y="247" text-anchor="middle" font-family="JetBrains Mono" font-size="8" font-weight="500" fill="#8888FF" letter-spacing="0.08em">02</text>
+        <text x="458" y="259" text-anchor="middle" font-family="Playfair Display" font-size="11" font-weight="700" fill="white">Signal</text>
+        <circle cx="250" cy="458" r="28" fill="#1A1A1A"/>
+        <text x="250" y="455" text-anchor="middle" font-family="JetBrains Mono" font-size="8" font-weight="500" fill="#8888FF" letter-spacing="0.08em">03</text>
+        <text x="250" y="467" text-anchor="middle" font-family="Playfair Display" font-size="11" font-weight="700" fill="white">Enrich</text>
+        <circle cx="42" cy="250" r="28" fill="#1A1A1A"/>
+        <text x="42" y="247" text-anchor="middle" font-family="JetBrains Mono" font-size="8" font-weight="500" fill="#8888FF" letter-spacing="0.08em">04</text>
+        <text x="42" y="259" text-anchor="middle" font-family="Playfair Display" font-size="11" font-weight="700" fill="white">Engage</text>
+      </svg>
+    </div>
+    <div class="fwl">
+      <div class="fwi fragment">
+        <div class="fwn">01</div>
+        <div>
+          <div class="fwit">Identify</div>
+          <div class="fwis">Sortlist Radar</div>
+          <div class="fwid">Un script sur myponto.com. Un product manager chez Cegid consulte votre documentation API 3 fois cette semaine. Radar l'identifie, avec son entreprise, les pages vues, et les contacts d&eacute;cisionnaires.</div>
+        </div>
+      </div>
+      <div class="fwi fragment">
+        <div class="fwn">02</div>
+        <div>
+          <div class="fwit">Signal</div>
+          <div class="fwis">Sortlist Signals</div>
+          <div class="fwid">Un CTO d'un &eacute;diteur belge like un post sur la page LinkedIn de Tink. Il compare les solutions open banking. Signals le d&eacute;tecte en temps r&eacute;el. Vous le contactez avant qu'il ne signe ailleurs.</div>
+        </div>
+      </div>
+      <div class="fwi fragment">
+        <div class="fwn">03</div>
+        <div>
+          <div class="fwit">Enrich</div>
+          <div class="fwis">Overloop Database</div>
+          <div class="fwid">Pour chaque entreprise identifi&eacute;e ou signal&eacute;e, trouvez le CTO, le CPO et le VP Engineering. Nom, email, t&eacute;l&eacute;phone, LinkedIn. 450 millions de profils B2B v&eacute;rifi&eacute;s.</div>
+        </div>
+      </div>
+      <div class="fwi fragment">
+        <div class="fwn">04</div>
+        <div>
+          <div class="fwit">Engage</div>
+          <div class="fwis">Overloop</div>
+          <div class="fwid">Outbound multicanal. L'IA &eacute;crit en fran&ccedil;ais, n&eacute;erlandais ou anglais selon le prospect. Le message fait r&eacute;f&eacute;rence au signal d&eacute;tect&eacute; : visite API, engagement LinkedIn, ou nouveau poste.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="src">Framework: Identify, Signal, Enrich, Engage</p>
+</section>
+
+<!-- ======== 6: ALWAYS-ON ======== -->
+<section>
+  <p class="lb">La couche manquante</p>
+  <h2>Couverture always-on</h2>
+  <div class="aow">
+    <div>
+      <p class="sm" style="color:var(--t2);margin-bottom:0.7em;font-weight:300;">Chaque d&eacute;cisionnaire chez chaque &eacute;diteur cible est contact&eacute; par Overloop. Cycle de 45 jours. Le syst&egrave;me ne s'arr&ecirc;te jamais.</p>
+      <div class="ao-matrix">
+        <div class="ao-c ao-h"></div>
+        <div class="ao-c ao-h">CTO</div>
+        <div class="ao-c ao-h">CPO</div>
+        <div class="ao-c ao-h">VP Eng</div>
+        <div class="ao-c ao-h">VP Partners</div>
+
+        <div class="ao-c ao-rh">ERP mid-market<div style="font-size:0.82em;color:var(--t4);margin-top:0.15em;">Cegid, Divalto, EBP, Proginov</div></div>
+        <div class="ao-c"><div class="ao-dot"></div></div>
+        <div class="ao-c"><div class="ao-dot"></div></div>
+        <div class="ao-c"><div class="ao-dot-p"></div></div>
+        <div class="ao-c"><div class="ao-dot-p"></div></div>
+
+        <div class="ao-c ao-rh">Comptabilit&eacute; / Facturation<div style="font-size:0.82em;color:var(--t4);margin-top:0.15em;">Pennylane, Silverfin, Libeo</div></div>
+        <div class="ao-c"><div class="ao-dot"></div></div>
+        <div class="ao-c"><div class="ao-dot"></div></div>
+        <div class="ao-c"><div class="ao-dot-p"></div></div>
+        <div class="ao-c"><div class="ao-dot-g"></div></div>
+
+        <div class="ao-c ao-rh">SaaS vertical (finance)<div style="font-size:0.82em;color:var(--t4);margin-top:0.15em;">Construction, Property, Treasury</div></div>
+        <div class="ao-c"><div class="ao-dot-p"></div></div>
+        <div class="ao-c"><div class="ao-dot-p"></div></div>
+        <div class="ao-c"><div class="ao-dot-g"></div></div>
+        <div class="ao-c"><div class="ao-dot-g"></div></div>
+      </div>
+      <div class="ao-legend">
+        <span><span class="ao-legend-dot" style="background:var(--a);"></span> Actif (pilote)</span>
+        <span><span class="ao-legend-dot" style="border:1.5px solid var(--a);background:transparent;box-sizing:border-box;"></span> Pr&eacute;vu (phase 2)</span>
+        <span><span class="ao-legend-dot" style="background:#CCC;"></span> D&eacute;prioritis&eacute;</span>
+      </div>
+    </div>
+    <div class="ao-right">
+      <div class="ao-card fragment">
+        <div class="ao-ct">Cycle 45 jours</div>
+        <div class="ao-cb">Chaque compte cible est recontact&eacute; tous les 45 jours. Nouveau signal, nouvel angle. Pas de spam : chaque touchpoint apporte une information (benchmark, case study, &eacute;volution r&eacute;glementaire).</div>
+      </div>
+      <div class="ao-card fragment">
+        <div class="ao-ct">3 langues, 3 march&eacute;s</div>
+        <div class="ao-cb">FR pour la Belgique francophone et la France. NL pour les Pays-Bas et la Flandre. EN pour les profils internationaux. Overloop d&eacute;tecte la langue et adapte automatiquement.</div>
+      </div>
+      <div class="ao-card fragment">
+        <div class="ao-ct">Signal-triggered</div>
+        <div class="ao-cb">Le cycle red&eacute;marre quand un nouveau signal est d&eacute;tect&eacute; : visite Radar sur la documentation API, engagement LinkedIn sur un post open banking, ou nouveau CTO chez l'&eacute;diteur cible.</div>
+      </div>
+    </div>
+  </div>
+  <p class="src">3 segments &times; 4 r&ocirc;les &times; 3 march&eacute;s = 36 cellules. ~200 comptes cibles en pilote.</p>
+</section>
+
+<!-- ======== 7: BLUEPRINT ======== -->
+<section class="bp" data-background-color="#0A0A0A">
+  <p class="lb">Appliqu&eacute; &agrave; Ponto</p>
+  <h2>Trois march&eacute;s. Quatre couches. Un syst&egrave;me.</h2>
+  <div class="bpg">
+    <div class="bpc bph bpcr"><span class="bpcrl">Ponto</span></div>
+    <div class="bpc bph">01 Identify</div>
+    <div class="bpc bph">02 Signal</div>
+    <div class="bpc bph">03 Enrich</div>
+    <div class="bpc bph">04 Engage</div>
+
+    <div class="bpr fragment">
+      <div class="bpc bpm">Belgique<div class="bpms">March&eacute; principal</div><div class="bp-targets">Silverfin, Winbooks, Plenion</div><span class="bpbadge bpbadge-pilot">pilote</span></div>
+      <div class="bpc bpd"><span class="bpdt"></span>Radar sur myponto.com. Pages cl&eacute;s : /products, /reach, documentation. Identifier les &eacute;diteurs ERP belges qui &eacute;valuent l'API.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>Topic monitoring : "open banking", "e-invoicing". Engagement sur pages LinkedIn de Tink, Nordigen. Job changes CTO/CPO dans l'&eacute;cosyst&egrave;me ERP belge.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>CTO, CPO, VP Engineering chez &eacute;diteurs logiciels 20-500 employ&eacute;s en BE.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>LinkedIn + Email en FR et NL. Angle : mandat e-invoicing BE (janvier 2026) et avantage couverture bancaire Benelux.</div>
+    </div>
+
+    <div class="bpr fragment">
+      <div class="bpc bpm">Pays-Bas<div class="bpms">Second march&eacute;</div><div class="bp-targets">Visma, Rompslomp, Gripp</div><span class="bpbadge bpbadge-pilot">pilote</span></div>
+      <div class="bpc bpd"><span class="bpdt"></span>M&ecirc;me Radar. Suivre les visites depuis les IPs n&eacute;erlandaises. Focus sur les pages en anglais (documentation technique).</div>
+      <div class="bpc bpd"><span class="bpdt"></span>Topic monitoring : "bank API", "PSD2 integration". Funding alerts sur SaaS NL. Engagement LinkedIn sur Enable Banking, Salt Edge.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>CTO, Head of Product chez &eacute;diteurs NL. SaaS accounting et ERP mid-market.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>LinkedIn + Email en NL et EN. Angle : couverture 2 000 banques EU via une seule API.</div>
+    </div>
+
+    <div class="bpr fragment">
+      <div class="bpc bpm">France<div class="bpms">March&eacute; d'expansion</div><div class="bp-targets">Cegid, Pennylane, Divalto, EBP, Libeo</div><span class="bpbadge bpbadge-p2">phase 2</span></div>
+      <div class="bpc bpd"><span class="bpdt"></span>Radar sur myponto.com/fr. D&eacute;tecter les &eacute;diteurs fran&ccedil;ais qui explorent l'open banking.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>Topic monitoring : "agr&eacute;gation bancaire", "connectivit&eacute; bancaire ERP", "facture &eacute;lectronique". Job changes dans les ERP fran&ccedil;ais. Funded companies fintech FR.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>CPO, VP Product, Head of Engineering. Focus : &eacute;diteurs ERP FR 50-5 000 employ&eacute;s.</div>
+      <div class="bpc bpd"><span class="bpdt"></span>LinkedIn + Email en FR. Angle : mandat e-invoicing FR (septembre 2026), Odoo et Teamleader d&eacute;j&agrave; int&eacute;gr&eacute;s comme r&eacute;f&eacute;rences.</div>
+    </div>
+  </div>
+  <p class="src" style="color:#777;">Signal scenarios custom Ponto. E-invoicing mandates: BE Jan 2026, FR Sep 2026.</p>
+</section>
+
+<!-- ======== 8: FUNNEL ======== -->
+<section class="vc">
+  <p class="lb">Projection pipeline pour Ponto</p>
+  <h2>Ce que &ccedil;a donne &agrave; r&eacute;gime</h2>
+  <div class="fnw">
+    <div class="fns">
+      <svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg">
+        <!-- Stage 1: Identify -->
+        <polygon points="40,30 760,30 720,120 80,120" fill="#F1EDE7"/>
+        <text x="400" y="52" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#999" letter-spacing="0.1em">01 IDENTIFY</text>
+        <text x="400" y="82" text-anchor="middle" font-family="Playfair Display" font-size="30" font-weight="700" fill="#1A1A1A">200 - 800</text>
+        <text x="400" y="104" text-anchor="middle" font-family="Inter" font-size="11" fill="#444" font-weight="300">entreprises identifi&eacute;es / mois sur myponto.com</text>
+        <!-- Conversion 1-2 -->
+        <text x="400" y="138" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#AAA">25-30% ont un profil ERP/accounting</text>
+
+        <!-- Stage 2: Signal -->
+        <polygon points="80,150 720,150 680,240 120,240" fill="#DCCFC2"/>
+        <text x="400" y="172" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#999" letter-spacing="0.1em">02 SIGNAL + ENRICH</text>
+        <text x="400" y="202" text-anchor="middle" font-family="Playfair Display" font-size="30" font-weight="700" fill="#1A1A1A">150 - 500</text>
+        <text x="400" y="224" text-anchor="middle" font-family="Inter" font-size="11" fill="#444" font-weight="300">contacts d&eacute;cisionnaires enrichis / mois</text>
+        <!-- Conversion 2-3 -->
+        <text x="400" y="258" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#AAA">10-15% accept rate LinkedIn + reply rate email</text>
+
+        <!-- Stage 3: Engage -->
+        <polygon points="120,270 680,270 640,360 160,360" fill="#DCC8C2"/>
+        <text x="400" y="292" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#999" letter-spacing="0.1em">03 ENGAGE</text>
+        <text x="400" y="322" text-anchor="middle" font-family="Playfair Display" font-size="30" font-weight="700" fill="#1A1A1A">15 - 40</text>
+        <text x="400" y="344" text-anchor="middle" font-family="Inter" font-size="11" fill="#444" font-weight="300">meetings qualifi&eacute;s / mois avec CTO et CPO</text>
+
+        <!-- Output pill -->
+        <rect x="260" y="380" width="280" height="44" rx="22" fill="#0A0A0A"/>
+        <text x="400" y="400" text-anchor="middle" font-family="Playfair Display" font-size="16" font-weight="700" fill="white">EUR 500K - 2M</text>
+        <text x="400" y="416" text-anchor="middle" font-family="Inter" font-size="9" fill="#888" font-weight="300">pipeline annuel estim&eacute; (deal moyen EUR 25-50K)</text>
+
+        <!-- Example line -->
+        <text x="400" y="438" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#AAA" font-style="italic">Ex. : Cegid identifi&eacute; via Radar, CTO contact&eacute; via Overloop, meeting book&eacute; en 12 jours</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 9: STACK ======== -->
+<section>
+  <p class="lb">Part 3 <span style="opacity:0.3">//</span> comment on le met en place</p>
+  <h2>The Sortlist stack</h2>
+  <div class="stg">
+    <div class="stl"><div class="stlnum">01</div><div class="stln">Identify</div></div>
+    <div class="stp fragment">
+      <div class="stp-badge">pilot-ready</div>
+      <div class="stpn">Sortlist Radar</div>
+      <div class="stpd">Un script sur myponto.com. Identifie les entreprises qui visitent vos pages produit et documentation. Premiers visiteurs identifi&eacute;s en 24 heures. Installation en 2 minutes. RGPD compliant. Push natif vers CRM.</div>
+      <div class="stps"><strong>Scenario :</strong> Un d&eacute;veloppeur chez Pennylane visite documentation.myponto.com/api/accounts 4 fois en une semaine. Il &eacute;value l'int&eacute;gration. Vous contactez le CTO avant qu'il ne signe avec Tink.</div>
+    </div>
+
+    <div class="stl"><div class="stlnum">02</div><div class="stln">Signal</div></div>
+    <div class="stp fragment">
+      <div class="stpn">Sortlist Signals</div>
+      <div class="stpd">5 types de signaux : engagement LinkedIn sur pages concurrentes (Tink, Plaid, Nordigen), topic monitoring ("open banking", "agr&eacute;gation bancaire"), job changes (nouveau CTO chez un &eacute;diteur ERP), entreprises r&eacute;cemment financ&eacute;es.</div>
+      <div class="stps"><strong>Scenario :</strong> Le CTO d'un &eacute;diteur comptable belge commente un post de Tink sur PSD2. Il compare les providers. Signals le d&eacute;tecte. Vous envoyez un benchmark technique Ponto vs Tink le jour m&ecirc;me.</div>
+    </div>
+
+    <div class="stl"><div class="stlnum">03</div><div class="stln">Enrich</div></div>
+    <div class="stp fragment">
+      <div class="stpn">Overloop Database</div>
+      <div class="stpd">450 millions de profils B2B v&eacute;rifi&eacute;s. Recherche par r&ocirc;le, s&eacute;niorit&eacute;, industrie, taille d'entreprise, g&eacute;ographie. Trouvez le CTO, le CPO et le VP Engineering de n'importe quel &eacute;diteur ERP en Europe.</div>
+      <div class="stps"><strong>Filtre type :</strong> CTO OR CPO OR "VP Engineering" + Software + 20-500 employ&eacute;s + BE, NL, FR</div>
+    </div>
+
+    <div class="stl"><div class="stlnum">04</div><div class="stln">Engage</div></div>
+    <div class="stp fragment">
+      <div class="stp-badge">pilot-ready</div>
+      <div class="stpn">Overloop</div>
+      <div class="stpd">Outbound personnalis&eacute; par IA. LinkedIn + Email. 47% taux d'acceptation LinkedIn. 12% taux de r&eacute;ponse email. Multilingue : FR, NL, EN. Chaque message fait r&eacute;f&eacute;rence au signal d&eacute;tect&eacute;. 10 ans de track record, z&eacute;ro compte banni.</div>
+      <div class="stps"><strong>Scenario :</strong> Un nouveau CPO rejoint Divalto. Overloop lui envoie : "F&eacute;licitations pour le poste. Quand les CPO arrivent, ils revoient la roadmap produit. Odoo a int&eacute;gr&eacute; Ponto en 3 semaines. On en parle ?"</div>
+    </div>
+  </div>
+  <p class="src">Sortlist Radar + Sortlist Signals + Overloop Database + Overloop AI Outbound</p>
+</section>
+
+<!-- ======== 10: ROLLOUT ======== -->
+<section class="vc">
+  <p class="lb">Rollout recommand&eacute;</p>
+  <h2>Un march&eacute;. Une verticale. On prouve. On scale.</h2>
+  <div class="tl">
+    <div class="tli fragment">
+      <div><div class="tll">Mois 1-2</div><div class="tlm">BE + NL + FR</div></div>
+      <div>
+        <div class="tlt">Setup et calibration</div>
+        <div class="tlb">Installation Radar sur myponto.com. Configuration Signals : pages LinkedIn de Tink, Plaid, Nordigen + topics "open banking", "PSD2", "e-invoicing". Setup Overloop : 3 mailboxes, warmup, s&eacute;quences multi-langues. Premiers contacts CTO/CPO chez Cegid, Pennylane, Divalto.</div>
+        <div class="tlk">Objectif : 50 contacts engag&eacute;s, 5-10 premiers meetings</div>
+      </div>
+    </div>
+    <div class="tli fragment">
+      <div><div class="tll">Mois 3-6</div><div class="tlm">Benelux + FR (ERP)</div></div>
+      <div>
+        <div class="tlt">Pilote ERP vertical</div>
+        <div class="tlb">Pipeline engine complet en marche. Outbound cibl&eacute; sur les &eacute;diteurs ERP, comptabilit&eacute;, facturation en Benelux + France. Signaux e-invoicing comme levier principal. Couverture des 8 prospects nomm&eacute;s + extension &agrave; la longue tra&icirc;ne d'&eacute;diteurs.</div>
+        <div class="tlk">Objectif : 15-40 meetings/mois, premiers partenariats sign&eacute;s</div>
+      </div>
+    </div>
+    <div class="tli fragment">
+      <div><div class="tll">Mois 7-9</div><div class="tlm">+ DACH (DE, AT)</div></div>
+      <div>
+        <div class="tlt">Scale DACH</div>
+        <div class="tlb">Extension &agrave; l'Allemagne et l'Autriche. Ajout de s&eacute;quences en allemand. Nouveaux signals : ERP DACH (SAP ecosystem, DATEV, Lexware). Ponto couvre d&eacute;j&agrave; ces march&eacute;s c&ocirc;t&eacute; bancaire.</div>
+        <div class="tlk">Objectif : doubler le volume de meetings, couvrir 4 march&eacute;s</div>
+      </div>
+    </div>
+    <div class="tli fragment">
+      <div><div class="tll">Mois 10+</div><div class="tlm">Tous march&eacute;s EU</div></div>
+      <div>
+        <div class="tlt">Steady state</div>
+        <div class="tlb">Syst&egrave;me tourn&eacute; sur les 15 pays EU de Ponto. Verticales : ERP, comptabilit&eacute;, facturation, cash management, SaaS vertical avec modules financiers. Always-on : cycle 45 jours sur tous les comptes cibles.</div>
+        <div class="tlk">Objectif : pipeline partner pr&eacute;visible, int&eacute;gration au CRM Ponto</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 11: CTA ======== -->
+<section class="c dk" data-background-color="#0A0A0A">
+  <div class="dlog">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 283.5 72.3" height="18" style="opacity:0.7;"><path fill="#FFF" d="M280.1 60.4c-1.1 1.1-3 1.8-5 1.8-2.7 0-4.9-2.4-4.9-5.8V30.8h11.3V21h-11.3V7.3h-11.4v50.6c0 8.4 5.8 14.4 14.1 14.4 3.9 0 8-1.6 10.8-4l-3.6-7.9z"/><path fill="#FFF" d="M24 40.9c-7.7-2.3-10.8-3.2-10.8-6.5 0-3.5 3.5-5.5 8-5.5 4.6 0 9.8 1.9 14.5 4.9l4.6-8c-5.4-3.6-12.3-6-19.1-6-11.2.1-18.9 6.5-18.9 15.8 0 9.1 6.9 12.1 17.7 15 6 1.6 10.7 2.9 10.7 6.9 0 3.5-3.2 5.7-8.5 5.7-5.5 0-11.8-2.2-17.2-6.1l-5 7.8c6 4.8 14.3 7.5 22 7.5 11.6 0 19.7-6.2 19.7-15.9 0-10.4-9.2-13.2-17.7-15.6z"/><path fill="#FFF" d="M200.1 13.5c3.7 0 6.6-3.2 6.6-6.8 0-3.6-2.9-6.7-6.6-6.7-3.8 0-6.8 3.1-6.8 6.7s3 6.8 6.8 6.8z"/><path fill="#FFF" d="M206 21h-11.8v50.1H206V21z"/><path fill="#FFF" d="M183.8 3.4H172v67.8h11.8V3.4z"/><path fill="#FFF" d="M158.9 62.3c-2.7 0-4.9-2.4-4.9-5.8V30.8h11.3V21H154V7.3h-6.5c0 3.5-1.1 6.7-2.9 9.1-2 2.7-5 4.5-8.3 4.5h-1.6l-1.8 10h9.6V58c0 8.4 5.8 14.4 14.1 14.4 3.9 0 8-1.6 10.8-4l-3.4-8c-1.2 1.1-3.1 1.9-5.1 1.9z"/><path fill="#FFF" d="M114.4 31.6V21h-11.8v50.1h11.8V46.9c0-9.5 5.5-16 15.1-16l1.9-9.9c-10.8-.1-13.8 4.1-17 10.6z"/><path fill="#FFF" d="M70.8 19.9c-14.8 0-27 11.7-27 26.2s12.1 26.3 27 26.3c14.7 0 26.8-11.8 26.8-26.3S85.5 19.9 70.8 19.9zm0 42.4c-8.4 0-15.3-7.3-15.3-16.2 0-8.9 6.9-16.1 15.3-16.1 8.3 0 15.1 7.2 15.1 16.1 0 8.9-6.8 16.2-15.1 16.2z"/><path fill="#FFF" d="M236.2 40.9c-7.7-2.3-10.8-3.2-10.8-6.5 0-3.5 3.5-5.5 8-5.5 4.6 0 9.8 1.9 14.5 4.9l4.6-8c-5.4-3.6-12.3-6-19.1-6-11.2 0-18.9 6.4-18.9 15.7 0 9.1 6.9 12.1 17.7 15 6 1.6 10.7 2.9 10.7 6.9 0 3.5-3.2 5.7-8.5 5.7-5.5 0-11.8-2.2-17.2-6.1l-5 7.8c6 4.8 14.3 7.5 22 7.5 11.6 0 19.7-6.2 19.7-15.9 0-10.3-9.2-13.1-17.7-15.5z"/></svg>
+    <div class="dv"></div>
+    <span class="io">Ponto</span>
+  </div>
+  <h2 style="margin-bottom:0.15em;">Construisons votre pipeline engine.</h2>
+  <div style="display:flex;align-items:center;gap:1em;margin-top:0.8em;">
+    <img src="nicolas-finet.jpeg" alt="Nicolas Finet" style="width:clamp(60px,7vw,90px);height:clamp(60px,7vw,90px);border-radius:50%;border:2px solid rgba(255,255,255,0.1);object-fit:cover;">
+    <div>
+      <div style="font-size:clamp(0.68em,1vw,0.88em);color:var(--w);font-weight:500;">Nicolas Finet</div>
+      <div style="font-size:clamp(0.52em,0.78vw,0.68em);color:#888;font-weight:300;">CEO &amp; Co-founder, Sortlist</div>
+      <a href="https://linkedin.com/in/nifinet" style="font-size:clamp(0.48em,0.72vw,0.62em);color:#8888FF;text-decoration:none;font-weight:400;">linkedin.com/in/nifinet</a>
+    </div>
+  </div>
+  <div class="cta-steps">
+    <div class="cta-step"><span class="cta-step-n">01</span> Scan Radar gratuit sur myponto.com. Premiers &eacute;diteurs identifi&eacute;s en 24 heures.</div>
+    <div class="cta-step"><span class="cta-step-n">02</span> Workshop projection pipeline avec votre &eacute;quipe. 90 minutes.</div>
+    <div class="cta-step"><span class="cta-step-n">03</span> Proposition pilote 6 mois avec pricing et calendrier.</div>
+  </div>
+  <div class="ctal">
+    <a href="https://sortlist.com">sortlist.com</a>
+    <a href="https://overloop.com">overloop.com</a>
+  </div>
+</section>
+
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script>Reveal.initialize({hash:true,slideNumber:true,transition:'fade',transitionSpeed:'slow',backgroundTransition:'fade',center:false,width:'100%',height:'100%',margin:0,minScale:1,maxScale:1,controls:true,controlsLayout:'edges',progress:true,history:true,disableLayout:true});</script>
+</body>
+</html>
